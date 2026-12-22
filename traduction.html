@@ -42,6 +42,22 @@
     <p>Audio ou vidéo en anglais → texte en français</p>
   </header>
 
+  <section class="carte sans-impression" id="paiement">
+    <strong>Accès à la traduction : 320 FCFA</strong>
+    <p>1. Payez avec Wave.<br>2. Envoyez la preuve de paiement sur WhatsApp.<br>3. Saisissez le code reçu.</p>
+    <div class="ligne">
+      <a href="https://pay.wave.com/m/M_sn_VPYlAUnvz263/c/sn/?amount=320" target="_blank" rel="noopener" style="padding:12px 20px;background:#09f;color:#fff;text-decoration:none;font-weight:700;border-radius:6px">💳 Payer 320 FCFA avec Wave</a>
+      <a href="https://wa.me/221777681349?text=Bonjour%2C%20voici%20ma%20preuve%20de%20paiement%20Gi.Code%20Traducteur" target="_blank" rel="noopener">Envoyer la preuve sur WhatsApp</a>
+    </div>
+    <div class="ligne">
+      <input id="code" placeholder="Votre code (GI-XXXXXX)" autocomplete="off" style="font:inherit;padding:10px;max-width:100%">
+      <button id="valider">Débloquer</button>
+    </div>
+    <p id="msgCode" role="status"></p>
+  </section>
+
+  <p class="sans-impression" style="text-align:center"><a href="https://pay.wave.com/m/M_sn_VPYlAUnvz263/c/sn/?amount=7000" target="_blank" rel="noopener">🎓 Formation complète : payer 7000 FCFA avec Wave</a></p>
+
   <section class="carte sans-impression">
     <label for="fichier"><strong>1. Choisissez un audio ou une vidéo</strong></label>
     <div class="ligne"><input type="file" id="fichier" accept="audio/*,video/*"></div>
@@ -88,8 +104,26 @@
 </main>
 
 <script type="text/js-worker" id="code-worker">
-import { pipeline, env } from 'https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.8.1';
-env.allowLocalModels = false;
+const SOURCES = [
+  'https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.8.1',
+  'https://unpkg.com/@huggingface/transformers@3.8.1/dist/transformers.min.js'
+];
+let pipeline;
+
+// Essaie un second serveur si le premier ne répond pas
+async function charger() {
+  if (pipeline) return;
+  let derniere;
+  for (const url of SOURCES) {
+    try {
+      const lib = await import(url);
+      lib.env.allowLocalModels = false;
+      pipeline = lib.pipeline;
+      return;
+    } catch (e) { derniere = e; }
+  }
+  throw new Error('bibliothèque inaccessible (' + derniere.message + ')');
+}
 
 let ecoute, nomEcoute, traducteur;
 const TAUX = 16000;
@@ -128,6 +162,7 @@ async function traduire(phrase) {
 
 onmessage = async ({ data: { audio, modele } }) => {
   try {
+    await charger();
     if (nomEcoute !== modele) {
       ecoute = await pipeline('automatic-speech-recognition', modele,
         { dtype: 'q8', progress_callback: suivi('du modèle vocal') });
@@ -169,7 +204,8 @@ onmessage = async ({ data: { audio, modele } }) => {
 
 <script>
 const $ = id => document.getElementById(id);
-let source = null, nom = 'traduction', phrases = [], worker = null, micro = null, occupe = false, tache = 0, adresse;
+const CODES = ['321383de4c6e2be5af7f0e7e32ca63c314512d0393cc3c8f5fd47ba298bcf105', '17456283f28dd5df5a2e05cace5a81217d303b0a054a0e2f094ded2f835efed6', 'ea4598f5997283af84f43854e7bf0e063b2649d5276dd1e1947c7d299a37dada', '4b12fac7b9d82434d86bbe133ce199324fa42d50acb6917400cd81ac15c192af', 'cb0638aa3c381ed0f39ab712957d5bd4d4fe446d87b55ca6496850af4b87d204', 'b15e099609c3742d5040322bbb23a31bfc2937d6b7057db34b0d7e99392ca154', '8ccb61f37e07cfd939a19285ec156a6aaa6518ead003f2dea81868b4ea302e95', '7400eea924fbda05143a480f308807e522eaf70604945ac9628ed4a387775555', 'b93df96290f6530954b6490adf5bb54fc128a5ca58ef194378cab00a90a52e86', 'ba282d862cce48aeef0018ca4363e44f34d82068b4cc14d8bae39087e692594b', '21d64a7e80d32ca3a35663ff62bedc301ab2c9598dd1dc7c358adc946570f3c2', 'aa6ddfdd6fb49ffe416dc2d63639ae4e393fb2844602e8f2b1286c8ac425dac8', '3c4d1e12814ce645e2d1c639ef6889a6c11c048ac45c8fa6ea146d5b6d752bcf', 'c3dafc33480b33d6db0d36a9c0bb70f1c7c5fc0c4404e45b3dbe1af234787fa5', '0df4996e1df6ee010a5453a70e13dc18c192eea08ba17d1bbbf569c9ecc03944', 'c856091ac10262d9b25dc02f283ad1f88fefcff681ec4604c861853fa9022a29', '52f07e4d2983bd833bac4cb8ab586f12bf8f2e9b4ebbc98892d454652c5fb6e9', '715e676685655ec870acc68fa3e3d93da2d597eceead7ad58b8df593c408bc3e', '9c74354a536dd2d564fbeaf6f8a813ec2c375661ac32280c1954a826e412be83', 'c26814c4f94fd0d734055f0b95752d3ab4de72f055b2cebff55c842a0dcd48af', '1f68f6cf83a49731d2c7c465ffc2ad06f0adb98efab2e0f828f804df9378f7b3', '03f8328bbff25c285384beae137d1cd6ac1f02eac406a73d02f77a4a8627c442', 'a389f6270dafbcd2df7f7d7bc4307c8508595751834e0b805bb7b055ed1a3010', 'dd356c5d980f95f734a2fc4e234213ab4e44d9ace2a3c790485862937c636c9e', '5a4b9ea3252419691c086ebea0886806f693e10bb4d2b211d88a1b220d675732', 'ed509a176b45ac31a4ab61e4ec1bdde54ae6d0f5350c44791677830fbb4f6267', 'ce4ad65ed92aaa6b949133eda4467698b2b3cef3bffdce6c262b7553a67c3f05', 'b4d23766dd74be511368bff0ee342115f57636629e1116a92c80e513a8feae0c', '0cd70c2072fcf3ba72beef69ddb424a6b53ea05154b904f2ae63f66e5df0524e', 'f5f78b9557e636f74fbbef7ca76904254c50bc14a84641a3584fefac2cc236b4', '3d25a64d5f72ba4c82b446d0f7dd287b2df213c1f0958800854956cd583497d2', '324fdcab9ffe8e3abcb1d205802b35c335b81c8eea14257cf4d1c1eca9977382', '079932a920d66f3ff84a849511b95f2161c4310b0adcfc3a5bacf32c7c9181d6', '9e8bf37ef4738d922b010501fcbe818a26c22cdcfa98514353174aaa200fc63c', '2011fdc76deb3f5db00e81f43e8ff43787b37f000c71d477b119264c3f464541', 'ceb8d148ff09abaf04508f2032830bcf7a7620541255ee794518caca70270171', '5348f1dcc8a37a5f8274d8de893e11416475d028aa51b90847af18becbcd95cd', 'abb267e701f4d40d0eb549b9b9b6be8b87dfb178c54a58bb056e518562b68176', '7310557c082ad5d36a84cb16db3c140192fe152f2e72121b71317ab3ad43ca3c', '04b4a9af545dc91b3ca8eda8995e3333e5d24caf4789c9116bebe58e988c42c7', 'a9d22ccc7e56c1faabe2b1d5f65551d9947cb88edad433bf89bf125ba71749f0', 'e78077faafd7570964e514799edc86edde477f09ac094b267c7555c774754d84', '15656811fb1a375c00813a4d4ef8218f11b6b80fdaf7f011dd96b7ae943bbcaf', '1cec3f0acbc7f712dc04eea21afb89e9e24ff59c626ddae930d76b7b8793f38e', 'eeb4f8fe9447b3aead3d5ea29803aa31ce932b157ea4702d2fad7a53546e1dcf', '7927e4bff01b9e4749b38df11f16a145219d7318849a7c30226a985264818439', 'c2c30116ec37a886766d805ed8b63b659a2a0737dec6f0a140056b129c6600da', '94073cf3d95f11544bc38c03b3ca8e81056b6dc8b4ee2e94f006433f793e3e62', '1318f539964dac7ddf9cc7aa8d127e43f0a3fc8147eb128aaeee3b5e1a8635b5', '4071305f1ae727075fba7b0aea26dbb449c1735252c20736fbb6e3eca316acba', '6b2aa58bdcff9ec93a5e8895e2f05677e6d2cf86110defbfff9f40762de9e363', 'd28ab904867d9b990930e5d6f39d12d50af0cba7507cd570a81724d2a3ffd79c', 'b80aa5287641bb9969959fec273f45133088d8e57f2177d22c028a0d972dff24', '823e9c9ef27ec6e0236fa4379f656737bd8684644d3ebba85f0bfc11e862bb40', '2612cfc424c85f23311f34bcfd8371d234b90d28549c9545c302cc42992d30de', '27435d4dc6b515370c18008861ffef0a15ba3667e95af57bb715b2862349b044', '032686a99b05e497cd5a6c99a4319831c884369f3807e9ff5b10ec17bcc11e43', '6fdd857b2da3e7e1be4c5a1fd614d136951f170920430a4679f20ae0c6e2440b', '156e8469d26884abc0c302b3ded58fa202ba70458f1da2f067af158b43899127', '8006bfd3a92b7f093b9352e7930b5dabd4ff69b0e7697a81ae8215efc4e030a7', '504e9250f5306a9c560d6039faca6e117cfa9ddfa18aec4fed9d2c451983e17b', '7a89ff98336d7b39c431bb6b6347e52534e75e1a1236878c07f3e74e88467485', '59317067acb43bbf4b71f8ed05f5393d12880ab44a7f49ed2b612673b2116f55', 'e9f170a815186c79a401f729d21d0add61ab880b4b288151d98289c03358fd5b', 'e851c28ad9eae2a301d148eb171a78f6c81d94330ae3faaf812d814e337326a6', '6528cc662813798902782809c65d133ad06676a1c5947c5866f521a38e2a29e3', '17efbea9f28444797e946d9aa258f63aa662a053bdcd2e529eb509110eaa65e1', '1b3eccf610ca25ad51f8094032f6c5e648d7e04882ac8dc4d66e19a7d7f068b0', '0dad6b940c2026b790d71b4651677915085e6e439673936c6e66b1bbfcea59a8', 'd7febf9380ca2f561130f5e6d903e411ea766457893e4aa2660f1033d3167a1e', 'f5c339aaa56623c1ecde317ee94c9d7d08e29c46cb4d3c13a20d5763d59bbb45', 'b84431eca0342bba1c0a28eee45790d578c0ce0384a945cf3a95b69b4e77a665', '0afcc59047fdae0ee2ca56e5467c1b176644a36f44ef776ca1deecd14879b5b0', '4dca349247d72035965ced6f4665af45e6b74baa2fed00a4620bc42ac9d33b63', 'd9fa898d5c4669869c2c1ae4cfcc23f725639fdc13cc6e92d11515bb80a4d748', '4722cdd9597a912e43251f5f5ecffb24e64836256646a21af0437f6dd6dfa554', 'bbf5747a1f34d10e28d2fabfcb6bef89d279ebfb5b2c59c9204be28ee6dbfa2c', '74ae47196acf171483556532163e67f7aafac846f104dff5768ab731f0de662a', 'e3c9befe115e26ff2e07731032d3e2df7143cb3816533593295a49fb0c01a763', '58878996fc88db2ac28ba38290c04e772b3b0057754e2d94e5a8fecda37c1d3d', '5491e24bea8186dbe7aa527c7c6aaa58a79d7f66359fd03f465cb04f2e6f021e', '019c9b1ad8b24450597e07d165420d0859fe25538bb1e105e6182070b391adff', '3d2ab79ae827a9d50fd56dabe6e5d60c02f949d2eb49701a5b28b65b3ea2afb8', '3d16caf492294eb6853cf403c42a6122e83777e642296a82e6287da9141a013f', '7560ff5fdcaacc8d183068903a36a18eebcd5b9113bff3fb9f4cacf1a2f7e022', '0dec49ae23a86af2c01e2af13aaaa7036e1b05e7a77c6d39dd7c9d82ab027607', '6d1840d9ec36b97af8924e1af09b9de6d28060243edf638202b9ea3caf975688', 'cec0d3e8e2f2484951c18ac8adf195a7a82001cbe7faa32988756ca9ba83b907', 'b3b0c38113412699aa63bb557eb692667536f17e8b0acc9bda1456994e55bd10', '68c7e6a3b79eeae14a8ce7475eee92aaa345fb28de09ad442fbce9990dfecf6e', '6b98f526d8c6c716c7ebd811968c7171524aa4b015d83ccc7798f4b55caab08f', '6bcd53d8d61765cf99a1bccd023b5e15800a2cfbc2ad61102ecb28d6cced22dc', '4a368f0ef9ff00a3449193ec84679bc0441c55811a2da8b44c9be4b99606a70e', '4638002891bee68f40e5b1e5e8fdb59a11ba96deeb340430dd306540b1cec8f6', '7ea1f920e6fa531dd603601513fdb457a3a2745ca47138fc55ff80b8556623fd', '220257138f3b73e7deb991ed34c26608a3c03362165351ad80807379ffac890b', 'e1eb3b9e88486b6c6da615f2e4a5461ef0ef04f0b57af11136e88044dd264a04', 'c5e65f3b9bce435e957386d75d678377914d21daad732240fcd618038282b3ee', '06f53ee549d87cb7442f83fe69e67f8963f7de87ad6b3ca83e6d80ca6e0b60ef', 'ee1251c56501f843369f71f11602a89a5e1b18a41c6c926ed92e5c98ae694df2'];
+let acces = false, source = null, nom = 'traduction', phrases = [], worker = null, micro = null, occupe = false, tache = 0, adresse;
 
 function etat(texte, pct) {
   $('suivi').hidden = false;
@@ -179,7 +215,7 @@ function etat(texte, pct) {
 
 function boutons() {
   const enregistre = micro?.state === 'recording';
-  $('lancer').disabled = occupe || enregistre || !source;
+  $('lancer').disabled = occupe || enregistre || !source || !acces;
   $('arreter').disabled = !occupe;
   $('fichier').disabled = $('modele').disabled = occupe || enregistre;
   $('micro').disabled = occupe;
@@ -195,6 +231,26 @@ function choisir(blob, titre) {
   $('lecteur').hidden = false;
   boutons();
 }
+
+async function empreinte(t) {
+  const d = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(t));
+  return [...new Uint8Array(d)].map(o => o.toString(16).padStart(2, '0')).join('');
+}
+
+async function debloquer(code) {
+  code = code.trim().toUpperCase();
+  if (!CODES.includes(await empreinte(code))) return false;
+  acces = true;
+  try { localStorage.setItem('gicode-code', code); } catch {}
+  $('paiement').hidden = true;
+  boutons();
+  return true;
+}
+
+$('valider').onclick = async () => {
+  if (!await debloquer($('code').value)) $('msgCode').textContent = 'Code incorrect. Vérifiez et réessayez.';
+};
+try { debloquer(localStorage.getItem('gicode-code') || ''); } catch {}
 
 $('fichier').onchange = e => { const f = e.target.files[0]; if (f) choisir(f, f.name); };
 
@@ -248,7 +304,10 @@ function creerWorker() {
     if (data.type === 'fini') terminer(phrases.length ? 'Terminé ✅' : 'Aucune parole détectée.', 100);
     if (data.type === 'erreur') { arretWorker(); terminer('Erreur : ' + data.texte, 0); }
   };
-  w.onerror = () => { arretWorker(); terminer('Impossible de charger les modèles. Vérifiez la connexion.', 0); };
+  w.onerror = e => {
+    arretWorker();
+    terminer('Le moteur de traduction n’a pas démarré (' + (e.message || 'navigateur non compatible') + '). Mettez Chrome à jour et ouvrez la page par son adresse https.', 0);
+  };
   return w;
 }
 
